@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinanceFlow — Financial Management Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.png" alt="FinanceFlow" class="logo" onerror="this.style.display='none'" />
+      <div>
+        <h1>FinanceFlow</h1>
+        <p class="subtitle">Corporate Finance &amp; Working Capital Analytics</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="coc" role="tab" aria-selected="true">1. Cost of Capital</button>
+      <button class="tab-btn" data-tab="cb" role="tab" aria-selected="false">2. Capital Budgeting</button>
+      <button class="tab-btn" data-tab="wc" role="tab" aria-selected="false">3. Working Capital</button>
+      <button class="tab-btn" data-tab="team" role="tab" aria-selected="false">About &amp; Team</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: COST OF CAPITAL ==================== -->
+    <section id="tab-coc" class="tab-panel active">
+      <div class="panel-header">
+        <div>
+          <h2>Estimation of Cost of Capital &amp; WACC</h2>
+          <p class="hint">Supports Simple Direct Cost, Simple Dividend Yield, Earnings Yield (EPS/P0), CAPM, Risk Premium, Dividend Growth (D0 or D1), Preference Shares, Bank Loans, Debentures (Irredeemable &amp; Redeemable), Commercial Paper, and Book/Market/Net-Proceeds WACC.</p>
+        </div>
+        <button class="btn btn-secondary" id="coc-reset">Reset All</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add Capital Source</h3>
+          <div class="form-group">
+            <label for="coc-source">Source of Capital</label>
+            <select id="coc-source">
+              <option value="equity">Equity Shares</option>
+              <option value="preference">Preference Shares</option>
+              <option value="loan">Bank Loan / Term Loan</option>
+              <option value="debenture">Debentures / Bonds</option>
+              <option value="cp">Commercial Paper / Money Market Debt</option>
+              <option value="retained">Retained Earnings</option>
+            </select>
+          </div>
+          <div id="coc-method-wrap" class="form-group">
+            <label for="coc-method">Calculation Method</label>
+            <select id="coc-method"></select>
+          </div>
+          <form id="coc-form" novalidate>
+            <div id="coc-dynamic-fields"></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Add to Capital Structure</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3>WACC Summary</h3>
+            <div class="toggle-group">
+              <label><input type="radio" name="wacc-weight" value="book" checked /> Book Value</label>
+              <label><input type="radio" name="wacc-weight" value="market" /> Market Value</label>
+              <label><input type="radio" name="wacc-weight" value="netproceeds" /> Net Proceeds</label>
+            </div>
+          </div>
+          <div id="coc-kpi-grid" class="kpi-grid"></div>
+          <div id="coc-wacc-diff" class="info-banner hidden"></div>
+          <canvas id="coc-chart" width="420" height="195" class="chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Capital Structure Breakdown</h3>
+        <div class="table-wrap">
+          <table id="coc-table">
+            <thead>
+              <tr>
+                <th>Source &amp; Method</th>
+                <th>Book Value (₹)</th>
+                <th>Market Value (₹)</th>
+                <th>Net Proceeds (₹)</th>
+                <th>Before-Tax Cost</th>
+                <th>After-Tax Cost</th>
+                <th>Weight</th>
+                <th>Weighted Cost</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="coc-formulas" class="formula-box"></div>
+      </div>
+
+      <div class="card">
+        <h3>Quick Project Hurdle-Rate Check (vs. WACC)</h3>
+        <p class="hint" style="margin-bottom:0.75rem;">Check whether a project's expected return beats your calculated WACC (e.g., comparing Projects A, B, C against WACC).</p>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="hurdle-name">Project Name</label>
+            <input type="text" id="hurdle-name" value="Project A" />
+          </div>
+          <div class="form-group">
+            <label for="hurdle-ret">Expected Return (%)</label>
+            <input type="number" id="hurdle-ret" value="14" step="any" />
+          </div>
+          <div class="form-group" style="display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="hurdle-check-btn">Check vs WACC</button>
+          </div>
+        </div>
+        <div id="hurdle-result" class="formula-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CAPITAL BUDGETING ==================== -->
+    <section id="tab-cb" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Capital Budgeting &amp; Project Feasibility</h2>
+          <p class="hint">Supports Equal Annual (Annuity) &amp; Uneven Cash Flows, Direct Accounting Profit ARR, 4-decimal Discount Factors, Trial-Rate IRR Interpolation, Project Comparison, and Quick PI/NPV solver.</p>
+        </div>
+        <button class="btn btn-secondary" id="cb-reset">Reset</button>
+      </div>
+
+      <form id="cb-form" class="card" novalidate>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="cb-name">Project Name</label>
+            <input type="text" id="cb-name" value="Project A" required />
+            <small class="error-msg"></small>
+          </div>
+          <div class="form-group">
+            <label for="cb-investment">Initial Investment (₹)</label>
+            <input type="number" id="cb-investment" value="200000" min="1" step="any" required />
+            <small class="error-msg"></small>
+          </div>
+          <div class="form-group">
+            <label for="cb-rate">Discount Rate / Cost of Capital (%)</label>
+            <input type="number" id="cb-rate" value="10" min="0" step="any" required />
+            <small class="error-msg"></small>
+          </div>
+          <div class="form-group">
+            <label for="cb-salvage">Scrap / Residual Value (₹, optional)</label>
+            <input type="number" id="cb-salvage" value="0" min="0" step="any" />
+            <small class="hint-inline">Avg Investment = (Initial + Residual) / 2</small>
+          </div>
+          <div class="form-group">
+            <label for="cb-arr-mode">ARR Profit Basis</label>
+            <select id="cb-arr-mode">
+              <option value="posttax">Derive from Cash Flows (PAT = CF − Dep)</option>
+              <option value="pretax">Pre-Tax Cash Flows (PAT = (CF − Dep)(1 − t))</option>
+              <option value="direct_avg">Direct Avg Annual Accounting Profit (₹)</option>
+              <option value="yearly_profit">Yearly Accounting Profits After Dep (₹)</option>
+            </select>
+          </div>
+          <div class="form-group" id="cb-tax-wrap">
+            <label for="cb-tax">Tax Rate (%, used only for Pre-Tax CF)</label>
+            <input type="number" id="cb-tax" value="0" min="0" max="100" step="any" />
+          </div>
+          <div class="form-group hidden" id="cb-direct-pat-wrap">
+            <label for="cb-direct-pat">Average Annual Accounting Profit (₹)</label>
+            <input type="number" id="cb-direct-pat" value="36000" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="cb-max-pb">Max Acceptable Payback (Years)</label>
+            <input type="number" id="cb-max-pb" value="3.5" min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="cb-max-dpb">Max Acceptable Discounted Payback (Years)</label>
+            <input type="number" id="cb-max-dpb" value="4.5" min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="cb-target-arr">Target / Minimum ARR (%)</label>
+            <input type="number" id="cb-target-arr" value="18" min="0" step="any" />
+          </div>
+        </div>
+
+        <div class="card-header-row" style="margin-top:1rem;">
+          <div>
+            <h3>Annual Cash Flows / Profits</h3>
+            <div class="toggle-group" style="margin-top:0.35rem;">
+              <label><input type="radio" name="cb-entry-mode" value="annuity" /> Equal Annual Cash Inflow (Annuity)</label>
+              <label><input type="radio" name="cb-entry-mode" value="direct" checked /> Uneven Expected Net Cash Flows</label>
+              <label><input type="radio" name="cb-entry-mode" value="split" /> Separate Inflow &amp; Outflow</label>
+            </div>
+          </div>
+          <div id="cb-row-btns">
+            <button type="button" class="btn btn-secondary" id="cb-add-year">+ Add Year</button>
+            <button type="button" class="btn btn-secondary" id="cb-rem-year">− Remove Year</button>
+          </div>
+        </div>
+
+        <div id="cb-annuity-box" class="grid-2 hidden" style="margin-bottom:0.75rem;">
+          <div class="form-group">
+            <label for="cb-ann-cf">Equal Annual Cash Inflow (₹)</label>
+            <input type="number" id="cb-ann-cf" value="50000" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="cb-ann-yrs">Project Life (Number of Years)</label>
+            <input type="number" id="cb-ann-yrs" value="5" min="1" max="50" step="1" />
+          </div>
+        </div>
+
+        <div id="cb-table-box" class="table-wrap">
+          <table id="cb-years-table">
+            <thead>
+              <tr>
+                <th>Year</th>
+                <th class="cb-split-col hidden">Cash Inflow (₹)</th>
+                <th class="cb-split-col hidden">Cash Outflow (₹)</th>
+                <th>Expected Net Cash Flow (₹)</th>
+                <th class="cb-pat-col hidden">Accounting Profit After Dep (₹)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Evaluate Project</button>
+          <button type="button" class="btn btn-secondary" id="cb-save-compare">+ Save Project to Compare</button>
+        </div>
+      </form>
+
+      <div id="cb-results" class="hidden">
+        <div id="cb-kpi-grid" class="kpi-grid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Project Feasibility Recommendation</h3>
+            <div id="cb-recommendation"></div>
+          </div>
+          <div class="card">
+            <h3>Present Value of Annual Cash Flows (₹ '000)</h3>
+            <canvas id="cb-chart" width="420" height="220" class="chart-canvas"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Year-by-Year Schedule (4-Decimal Discount Factors) &amp; Workings</h3>
+          <div class="table-wrap"><table id="cb-schedule"></table></div>
+          <div id="cb-formulas" class="formula-box"></div>
+        </div>
+      </div>
+
+      <div id="cb-compare-card" class="card hidden">
+        <div class="card-header-row">
+          <h3>Saved Projects Comparison (Mutually Exclusive / Ranking)</h3>
+          <button type="button" class="btn btn-secondary" id="cb-clear-compare">Clear Comparison</button>
+        </div>
+        <div class="table-wrap">
+          <table id="cb-compare-table">
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Investment (₹)</th>
+                <th>Payback</th>
+                <th>Disc. Payback</th>
+                <th>ARR</th>
+                <th>NPV (₹)</th>
+                <th>PI</th>
+                <th>IRR</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Quick PI / NPV Solver</h3>
+        <p class="hint" style="margin-bottom:0.75rem;">For direct textbook problems where Total PV of Inflows, PI, or NPV is already given.</p>
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="qpi-inv">Initial Investment (₹)</label>
+            <input type="number" id="qpi-inv" value="240000" min="1" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="qpi-mode">Given Value</label>
+            <select id="qpi-mode">
+              <option value="pv">Total PV of Cash Inflows (₹)</option>
+              <option value="pi">Profitability Index (PI)</option>
+              <option value="npv">Net Present Value (NPV, ₹)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="qpi-val" id="qpi-val-label">Total PV of Cash Inflows (₹)</label>
+            <input type="number" id="qpi-val" value="276000" step="any" />
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="qpi-calc-btn">Compute PI &amp; NPV</button>
+        <div id="qpi-output" class="formula-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: WORKING CAPITAL ==================== -->
+    <section id="tab-wc" class="tab-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Working Capital &amp; Operating Cycle Estimation</h2>
+          <p class="hint">Enter annual operating figures and average balances. All holding/collection periods use a 365-day year.</p>
+        </div>
+        <button class="btn btn-secondary" id="wc-reset">Reset</button>
+      </div>
+
+      <form id="wc-form" class="card" novalidate>
+        <div class="grid-3">
+          <fieldset>
+            <legend>Raw Materials</legend>
+            <div class="form-group">
+              <label for="wc-rm-cons">Annual RM Consumption (₹)</label>
+              <input type="number" id="wc-rm-cons" value="1200000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-rm-inv">Average RM Inventory (₹)</label>
+              <input type="number" id="wc-rm-inv" value="150000" min="0" step="any" required />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Work in Progress (WIP)</legend>
+            <div class="form-group">
+              <label for="wc-wip-inv">Average WIP Inventory (₹)</label>
+              <input type="number" id="wc-wip-inv" value="100000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-dm">Direct Material Cost (₹)</label>
+              <input type="number" id="wc-dm" value="1200000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-dl">Direct Labour Cost (₹)</label>
+              <input type="number" id="wc-dl" value="400000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-oh">Production Overhead (₹)</label>
+              <input type="number" id="wc-oh" value="200000" min="0" step="any" required />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Finished Goods</legend>
+            <div class="form-group">
+              <label for="wc-fg-inv">Average FG Inventory (₹)</label>
+              <input type="number" id="wc-fg-inv" value="200000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-cogs">Cost of Goods Sold (₹)</label>
+              <input type="number" id="wc-cogs" value="1800000" min="0" step="any" required />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Debtors (Receivables)</legend>
+            <div class="form-group">
+              <label for="wc-credit-sales">Annual Credit Sales (₹)</label>
+              <input type="number" id="wc-credit-sales" value="2400000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-debtors">Average Accounts Receivable (₹)</label>
+              <input type="number" id="wc-debtors" value="350000" min="0" step="any" required />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Creditors (Payables)</legend>
+            <div class="form-group">
+              <label for="wc-credit-purch">Annual Credit Purchases (₹)</label>
+              <input type="number" id="wc-credit-purch" value="1200000" min="0" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="wc-creditors">Average Accounts Payable (₹)</label>
+              <input type="number" id="wc-creditors" value="180000" min="0" step="any" required />
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Cash &amp; Other Items</legend>
+            <div class="form-group">
+              <label for="wc-cash">Cash Requirement (₹)</label>
+              <input type="number" id="wc-cash" value="80000" min="0" step="any" />
+            </div>
+            <div class="form-group">
+              <label for="wc-other-ca">Other Current Assets (₹)</label>
+              <input type="number" id="wc-other-ca" value="40000" min="0" step="any" />
+            </div>
+            <div class="form-group">
+              <label for="wc-other-cl">Other Current Liabilities (₹)</label>
+              <input type="number" id="wc-other-cl" value="50000" min="0" step="any" />
+            </div>
+            <div class="form-group">
+              <label for="wc-stb">Short-Term Borrowings (₹)</label>
+              <input type="number" id="wc-stb" value="0" min="0" step="any" />
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Calculate Working Capital</button>
+        </div>
+      </form>
+
+      <div id="wc-results" class="hidden">
+        <div id="wc-kpi-grid" class="kpi-grid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Operating Cycle Breakdown (Days)</h3>
+            <canvas id="wc-chart" width="420" height="220" class="chart-canvas"></canvas>
+          </div>
+          <div class="card">
+            <h3>Data-Driven Optimization Suggestions</h3>
+            <ul id="wc-suggestions" class="suggestion-list"></ul>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Working Capital Statement &amp; Formulas</h3>
+          <div class="table-wrap"><table id="wc-table"></table></div>
+          <div id="wc-formulas" class="formula-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ABOUT & TEAM ==================== -->
+    <section id="tab-team" class="tab-panel">
+      <div class="card">
+        <h2>About FinanceFlow</h2>
+        <p>FinanceFlow is a Corporate Finance &amp; Financial Management dashboard aligned with college curriculum practice question banks for Cost of Capital (WACC), Capital Budgeting (PBP, DPBP, ARR, NPV, PI, IRR), and Working Capital Estimation using Indian Rupee (₹) conventions.</p>
+      </div>
+      <div class="card">
+        <h3>Created by — Project Team Members</h3>
+        <div class="team-grid">
+          <div class="team-card"><span class="avatar">AR</span><h4>Abdul Rahman</h4><p>Financial Modelling &amp; Core Logic</p></div>
+          <div class="team-card"><span class="avatar">AR</span><h4>Arsalaan</h4><p>Capital Budgeting &amp; IRR Engine</p></div>
+          <div class="team-card"><span class="avatar">SM</span><h4>Sami</h4><p>Working Capital &amp; Cycle Analytics</p></div>
+          <div class="team-card"><span class="avatar">TZ</span><h4>Tazeen</h4><p>UI/UX Design &amp; Data Visualisation</p></div>
+          <div class="team-card"><span class="avatar">MK</span><h4>Mustakim</h4><p>Testing, Validation &amp; Documentation</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Created by <strong>Abdul Rahman, Arsalaan, Sami, Tazeen, Mustakim</strong></p>
+  </footer>
+
+  <script src="js/validation.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/cost-of-capital.js"></script>
+  <script src="js/capital-budgeting.js"></script>
+  <script src="js/working-capital.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
